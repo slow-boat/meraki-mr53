@@ -37,25 +37,25 @@ git submodule update --init --recursive
 ```mermaid
 graph TD
     subgraph CPU["CPU — IPQ8068"]
-        M0[mac .cpu0\nQSGMII 1G FD]
-        M1[mac .cpu1\nQSGMII 1G FD]
-        M2[mac .cpu2\nQSGMII 1G FD]
-        M3[mac .cpu3\nQSGMII 1G FD]
+        M0["mac .cpu0<br/>QSGMII 1G FD"]
+        M1["mac .cpu1<br/>QSGMII 1G FD"]
+        M2["mac .cpu2<br/>QSGMII 1G FD"]
+        M3["mac .cpu3<br/>QSGMII 1G FD"]
     end
 
     subgraph SW["Switch — QCA8511"]
-        P1[Port 1\nQSGMII]
-        P2[Port 2\nQSGMII]
-        P3[Port 3\nQSGMII]
-        P4[Port 4\nQSGMII]
-        P26[Port 26\nSGMII]
-        P27[Port 27\nSGMII+]
-        PRF1["Profile 1\nLACP Bond\nPorts 2+3+4 → 27"]
-        PRF2["Profile 2\nPort 1 → 26"]
+        P1["Port 1<br/>QSGMII"]
+        P2["Port 2<br/>QSGMII"]
+        P3["Port 3<br/>QSGMII"]
+        P4["Port 4<br/>QSGMII"]
+        P26["Port 26<br/>SGMII"]
+        P27["Port 27<br/>SGMII+"]
+        PRF1["Profile 1<br/>LACP Bond<br/>Ports 2+3+4 → 27"]
+        PRF2["Profile 2<br/>Port 1 → 26"]
     end
 
-    PHY1[ATH8033\nGbE PHY]
-    PHY2[AQR105\nMulti-GbE PHY]
+    PHY1["ATH8033<br/>GbE PHY"]
+    PHY2["AQR105<br/>Multi-GbE PHY"]
 
     M0 <-->|QSGMII| P1
     M1 <-->|QSGMII| P2
@@ -77,15 +77,15 @@ graph TD
 
 ```mermaid
 graph LR
-    DRV_SW[QCA8511 Driver]
-    DRV_AQ[AQR105 Driver]
-    DRV_PP[phy-proxy Driver]
+    DRV_SW["QCA8511 Driver"]
+    DRV_AQ["AQR105 Driver"]
+    DRV_PP["phy-proxy Driver"]
 
-    DRV_SW -->|MDIO: monitors link,\nreconfigures SGMII+\nto SGMII as needed| AQR105[AQR105 PHY]
-    DRV_AQ -->|Device tree lock:\nforces SGMII+ mode,\nbypasses SW reconfiguration| AQR105
+    DRV_SW -->|"MDIO: monitors link,<br/>reconfigures SGMII+<br/>to SGMII as needed"| AQR105["AQR105 PHY"]
+    DRV_AQ -->|"Device tree lock:<br/>forces SGMII+ mode,<br/>bypasses SW reconfiguration"| AQR105
 
-    DRV_PP -->|MDIO: link events &\nPHY properties| AQR105
-    DRV_PP -->|MDIO: link events &\nPHY properties| ATH8033[ATH8033 PHY]
+    DRV_PP -->|"MDIO: link events &<br/>PHY properties"| AQR105
+    DRV_PP -->|"MDIO: link events &<br/>PHY properties"| ATH8033["ATH8033 PHY"]
 ```
 
 ---
@@ -95,21 +95,21 @@ graph LR
 ```mermaid
 graph TD
     subgraph MACS["Linux MAC Interfaces"]
-        C0[.cpu0]
-        C1[.cpu1]
-        C2[.cpu2]
-        C3[.cpu3]
+        C0[".cpu0"]
+        C1[".cpu1"]
+        C2[".cpu2"]
+        C3[".cpu3"]
     end
 
     subgraph PP["phy-proxy Driver"]
-        BOND[".cpu123\nLACP Bond\nclaims .cpu1 + .cpu2 + .cpu3\n(matches switch Profile 1)"]
-        LAN1["lan1\nvirtual NIC\nclaims .cpu123\nrelocates SKBs\nAQR105 MDIO for link/PHY"]
-        LAN2["lan2\nvirtual NIC\nclaims .cpu0\nATH8033 MDIO for link/PHY"]
+        BOND[".cpu123<br/>LACP Bond<br/>claims .cpu1 + .cpu2 + .cpu3<br/>(matches switch Profile 1)"]
+        LAN1["lan1<br/>virtual NIC<br/>claims .cpu123<br/>relocates SKBs<br/>AQR105 MDIO for link/PHY"]
+        LAN2["lan2<br/>virtual NIC<br/>claims .cpu0<br/>ATH8033 MDIO for link/PHY"]
     end
 
     subgraph NET["Network Stack"]
-        IP1[IP address / routes\nassigned to lan1]
-        IP2[IP address / routes\nassigned to lan2]
+        IP1["IP address / routes<br/>assigned to lan1"]
+        IP2["IP address / routes<br/>assigned to lan2"]
     end
 
     C1 & C2 & C3 --> BOND
