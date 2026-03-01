@@ -3,13 +3,14 @@
 	- `u-boot.itb`
 	- `mr53-factory.bin`
 	- `mr53linux.itb`
-2. serial cable wired to the internal console port... (beyond scope of this doc for now)
+2. serial cable wired to the internal console port: [same as MR52](https://openwrt.org/toh/meraki/mr52)
 3. *see below for more details* but in a nutshell:
 	- load `u-boot.itb` into ram via `ubootwrite-cryptid.py` (both in `releases`)
 		`python3 ubootwrite-cryptid.py --verbose --write=u-boot.itb`
-	- boot into it
+	- connect serial console (eg `picocom -b115200 /dev/ttyUSB0`)
+	- hit enter to bring up the prompt, and boot the new uboot:
 		`bootm 0x42000000#config@3`
-	- setup IP addresses, and blow away the Meraki stuff forever!
+	- setup IP addresses, and make it an OpenWRT box
 ```
 setenv ipaddr 192.168.1.1
 setenv serverip 192.168.1.254
@@ -129,20 +130,18 @@ graph TD
 | `lan1`    | .cpu1/2/3 (bond `.cpu123`) | 2, 3, 4 (LACP) | Profile 1 → Port 27 | AQR105 (Multi-GbE) | Up to multi-Gbit |
 | `lan2`    | .cpu0           | 1            | Profile 2 → Port 26 | ATH8033 (GbE)      | 1 Gbit |
 
-> Both `lan1` and `lan2` present to the system as standard single NIC interfaces (similar to DSA), with IP assignment handled by the normal network stack.
+> Both `lan1` and `lan2` present to the system as standard single NIC interfaces (similar to DSA), with IP assignment handled by the normal network stack. Default uci puts them in a lan bridge.
 
 ---
 
 # U-boot (with network) for Meraki MR53
 
-This is source code taken from here (thanks [Hal Martin](https://github.com/halmartin) ) and his work on getting ethernet going in the bootloader.
-
-This version is destructive for existing meraki nand layout, but sets us up for easy provisioning.
+This is source code taken from here (thanks [Hal Martin](https://github.com/halmartin)) and his work on getting ethernet going in the bootloader along with extracting the register setup for the switch.
 
 Big thanks to all the other guys on that [Openwrt thread](https://forum.openwrt.org/t/adding-openwrt-support-for-meraki-mr53/67505/1) that contributed so far.
 ## Mods:
 - modified ubootwrite-cryptid.py initial uploading image via serial, or getting console access from meraki bootloader.
-- modified u-boot source with working networking
+- modified u-boot source with working networking and autoboot of reprovisioned NAND partition matching our device tree
 - build environment setup `. build.sh`
 	- this will install the required gcc cross compiler to /opt if missing
 	- run `makemr53` to do a clean .itb build
@@ -181,8 +180,7 @@ setenv ipaddr 192.168.1.1
 setenv serverip 192.168.1.254
 run tftpbootfit
 ```
-## Using serial loader for initial uboot provisioning
-MR53s are now e-waste, so no problems blowing away Meraki firmware.
+# Using serial loader for initial uboot provisioning
 
 ### prerequisites
 - python3
@@ -208,7 +206,3 @@ Boot into our new uboot:
 bootm 0x42000000#config@3
 ```
 Then follow the provisioning steps above- make sure the tftp server is up etc.
-# Background of the mission:
-- bought 4x MR53s a few years ago for peanuts thinking "how hard could it be?"
-- Used ghidra to decompile [Hal Martin's](https://github.com/halmartin)itb file and find the missing switch init calls.
-- modified u-boot build so it just works and gives us a shiny meraki u-boot compatible .itb
