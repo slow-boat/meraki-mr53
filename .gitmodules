@@ -5,3 +5,4 @@
 [submodule "components/U-boot-MR53"]
 	path = components/U-boot-MR53
 	url = https://github.com/slow-boat/U-boot-MR53.git
+	branch = master
