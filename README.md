@@ -1,10 +1,11 @@
 # SETUP
-1. you need a tftp server. Copy from releases:
+1. Build your own, or just grab tested images from [here](https://github.com/slow-boat/meraki-mr53/releases)
+2. Copy these files to your tftp server
 	- `u-boot.itb`
 	- `mr53-factory.bin`
 	- `mr53linux.itb`
-2. serial cable wired to the internal console port: [same as MR52](https://openwrt.org/toh/meraki/mr52)
-3. *see below for more details* but in a nutshell:
+3. serial cable wired to the internal console port: [same as MR52](https://openwrt.org/toh/meraki/mr52)
+4. *see below for more details* but in a nutshell:
 	- load `u-boot.itb` into ram via `ubootwrite-cryptid.py` (both in `releases`)
 		`python3 ubootwrite-cryptid.py --verbose --write=u-boot.itb`
 	- connect serial console (eg `picocom -b115200 /dev/ttyUSB0`)
@@ -18,14 +19,18 @@ run provision_all
 boot
 ```
 ---
-## Background
+## Intro
 This [Openwrt thread](https://forum.openwrt.org/t/adding-openwrt-support-for-meraki-mr53/67505/1) is where all the action happened.
-- u-boot as redudant `bootkernel1` and `bootkernel2` replacing the Meraki ramdisk linux boot kernels. Meraki stock bootloader happily boots our u-boot instead.
+- Source is [under components](https://github.com/slow-boat/meraki-mr53/tree/master/components)
+- Binary releases are [here](https://github.com/slow-boat/meraki-mr53/releases)
+
+## Contents
+- **u-boot** as redudant `bootkernel1` and `bootkernel2` replacing the Meraki ramdisk linux boot kernels. Meraki stock bootloader happily boots our u-boot instead.
 	- with working GbE to allow tftpboot of our fit (.itb) version of uboot
 	- helper functions to pull via tftp, and write the redundant bootkernels, and ubi images for openwrt.
 	- 3 second "any key" break into console rather than funky escape string.
 	- understanding the new nand layout for our OpenWRT, and booting that.
-- OpenWRT with support for this platform and its unique hardware setup
+- **OpenWRT** with support for this platform and its unique hardware setup
 	- uses the QCA8511 as a mac layer media converter to allow the use of a 2.5G phy with SGMII+
 	- IPQ8068 SOC connects its 4 MACs via QSGMII to the switch
 		- switch uses 3 of its QSGMII ports in an isolated channel, combined as a LACP bond, as is the host using the 3 MAC channels.
@@ -51,6 +56,12 @@ Or if you already cloned without submodules:
 
 ```bash
 git submodule update --init --recursive
+```
+
+## Updating from component source repos
+when the components change, you can pull them in manually
+```bash
+git submodule update --remote
 ```
 
 # Network Architecture of the MR53
