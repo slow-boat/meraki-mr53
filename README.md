@@ -17,6 +17,28 @@ setenv serverip 192.168.1.254
 run provision_all
 boot
 ```
+---
+## Background
+This [Openwrt thread](https://forum.openwrt.org/t/adding-openwrt-support-for-meraki-mr53/67505/1) is where all the action happened.
+- u-boot as redudant `bootkernel1` and `bootkernel2` replacing the Meraki ramdisk linux boot kernels. Meraki stock bootloader happily boots our u-boot instead.
+	- with working GbE to allow tftpboot of our fit (.itb) version of uboot
+	- helper functions to pull via tftp, and write the redundant bootkernels, and ubi images for openwrt.
+	- 3 second "any key" break into console rather than funky escape string.
+	- understanding the new nand layout for our OpenWRT, and booting that.
+- OpenWRT with support for this platform and its unique hardware setup
+	- uses the QCA8511 as a mac layer media converter to allow the use of a 2.5G phy with SGMII+
+	- IPQ8068 SOC connects its 4 MACs via QSGMII to the switch
+		- switch uses 3 of its QSGMII ports in an isolated channel, combined as a LACP bond, as is the host using the 3 MAC channels.
+		- This allows the 2.5Gb Aquantia PHY on the PoE port to pass >1Gb traffic through the aggregation.
+		- gmac0 is wired to a SGMII port on the 1GBe second PHY.
+	- Added support for QSGMII to the dwmac driver for ipq8 soc.
+		- additional device tree properties- including naming the gmac (`.cpu0` thru `.cpu3`) and sequencing the probing so that the name indexes align with hardware.
+	- Added a shim driver that is device tree configured, to map the MDIO bus of the PHYs to new virtual network interfaces- labelled `lan1` and `lan2`
+		- `lan1` is configured in the device tree to create the linux bond interface of gmacs 1-3, and use the mdio interface of the Aquantia phy
+			- internally we name the auto-managed bond interface `.cpu123`, and it claims macs `.cpu1`, `.cpu2`, and `.cpu3`
+		- `lan2` claims `.cpu0`, and maps to the mdio of the Gbe PHY.
+	- default config sets up LEDs in system, and bridges `lan1` and `lan2` in `br-lan`
+	- feeds point to branches of `luci` and `packages` with some tweaks to remove ppp by default from luci, and fixes to dawn wifi AP management app to use with multicast.
 
 ---
 ## Cloning the Repo (yes it uses submodules)
@@ -136,7 +158,7 @@ graph TD
 
 # U-boot (with network) for Meraki MR53
 
-This is source code taken from here (thanks [Hal Martin](https://github.com/halmartin)) and his work on getting ethernet going in the bootloader along with extracting the register setup for the switch.
+This u-boot is based on [Hal Martin's](https://github.com/halmartin) work getting ethernet going, and extracting the register setup for the switch port groups and isolation which are not in the original [Meraki Source](https://github.com/e97/mr53)
 
 Big thanks to all the other guys on that [Openwrt thread](https://forum.openwrt.org/t/adding-openwrt-support-for-meraki-mr53/67505/1) that contributed so far.
 ## Mods:
